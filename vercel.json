@@ -1,0 +1,11 @@
+{
+  "buildCommand": "npm --prefix custom-crm/frontend install && npm --prefix custom-crm/frontend run build",
+  "outputDirectory": "custom-crm/frontend/dist",
+  "framework": "vite",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

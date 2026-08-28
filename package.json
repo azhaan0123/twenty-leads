@@ -1,0 +1,9 @@
+{
+  "name": "twenty-leads-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "npm --prefix custom-crm/frontend install && npm --prefix custom-crm/frontend run build",
+    "install:frontend": "npm --prefix custom-crm/frontend install"
+  }
+}
