@@ -1,17 +1,16 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Sidebar, WorkspaceTab } from './components/Sidebar';
-import { KPIDashboard } from './components/KPIDashboard';
-import { ViewSwitcher } from './components/ViewSwitcher';
-import { KanbanView } from './components/KanbanView';
-import { TableView } from './components/TableView';
-import { AllLeadsView } from './components/AllLeadsView';
+import { ClassicHeader } from './components/ClassicHeader';
+import { ClassicKPIGrid } from './components/ClassicKPIGrid';
+import { ClassicFilterBar } from './components/ClassicFilterBar';
+import { ClassicKanbanView } from './components/ClassicKanbanView';
+import { ClassicAllLeadsTable } from './components/ClassicAllLeadsTable';
+import { ClassicFooter } from './components/ClassicFooter';
 import { LeadDetailDrawer } from './components/LeadDetailDrawer';
 import { LeadModal } from './components/LeadModal';
 import { SmartImportModal } from './components/SmartImportModal';
 import { SendEmailModal } from './components/SendEmailModal';
 import { SettingsDrawer } from './components/SettingsDrawer';
 import { CommandPalette } from './components/CommandPalette';
-import { ThemeColorPicker } from './components/ThemeColorPicker';
 import { DPCLead, KPIMetrics, NurtureStatus } from './types';
 import {
   fetchLeads,
@@ -21,48 +20,25 @@ import {
   deleteLead,
   addLeadActivity,
 } from './services/api';
-import { Plus, Settings as SettingsIcon } from 'lucide-react';
-
-const THEME_STORAGE_KEY = 'twenty_leads_theme_color';
-const DEFAULT_BRAND_COLOR = '#e61952';
-
-export function applyThemeColor(hex: string) {
-  if (!hex) return;
-  const root = document.documentElement;
-  root.style.setProperty('--brand-primary', hex);
-
-  const cleanHex = hex.replace('#', '');
-  const r = parseInt(cleanHex.substring(0, 2), 16) || 0;
-  const g = parseInt(cleanHex.substring(2, 4), 16) || 0;
-  const b = parseInt(cleanHex.substring(4, 6), 16) || 0;
-
-  root.style.setProperty('--brand-subtle', `rgba(${r}, ${g}, ${b}, 0.08)`);
-  root.style.setProperty('--brand-border', `rgba(${r}, ${g}, ${b}, 0.35)`);
-
-  const hoverR = Math.max(0, r - 25);
-  const hoverG = Math.max(0, g - 25);
-  const hoverB = Math.max(0, b - 25);
-  const toHex = (n: number) => n.toString(16).padStart(2, '0');
-  root.style.setProperty('--brand-hover', `#${toHex(hoverR)}${toHex(hoverG)}${toHex(hoverB)}`);
-
-  localStorage.setItem(THEME_STORAGE_KEY, hex);
-}
+import {
+  Download,
+  Upload,
+  Plus,
+  Settings as SettingsIcon,
+  LayoutDashboard,
+  Users,
+  CheckCircle2,
+} from 'lucide-react';
+import { WorkspaceTab } from './components/Sidebar';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('pipeline');
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   const [leads, setLeads] = useState<DPCLead[]>([]);
   const [metrics, setMetrics] = useState<KPIMetrics | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Theme
-  const [themeHex, setThemeHex] = useState(() => {
-    return localStorage.getItem(THEME_STORAGE_KEY) || DEFAULT_BRAND_COLOR;
-  });
-
-  // Pipeline Filter / View Mode
-  const [pipelineViewMode, setPipelineViewMode] = useState<'kanban' | 'table'>('kanban');
+  // Filters & Sorting
   const [searchQuery, setSearchQuery] = useState('');
   const [sourceFilter, setSourceFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -78,17 +54,7 @@ export function App() {
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [emailModalLead, setEmailModalLead] = useState<DPCLead | null>(null);
 
-  // Initialize theme
-  useEffect(() => {
-    applyThemeColor(themeHex);
-  }, [themeHex]);
-
-  const handleThemeChange = (hex: string) => {
-    setThemeHex(hex);
-    applyThemeColor(hex);
-  };
-
-  // Load Leads and KPI Data
+  // Load All CRM Data
   const loadAllData = useCallback(async () => {
     try {
       const [leadsRes, metricsRes] = await Promise.all([
@@ -119,7 +85,7 @@ export function App() {
     loadAllData();
   }, [searchQuery, statusFilter, sourceFilter, sortBy, sortDir]);
 
-  // Global Shortcut for Command Palette (Cmd+K / Ctrl+K)
+  // Global Command Palette (Cmd+K / Ctrl+K)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
@@ -175,7 +141,7 @@ export function App() {
   const handleAddNoteToLead = async (leadId: number, noteText: string) => {
     await addLeadActivity(leadId, {
       type: 'note',
-      text: 'Activity Note Logged',
+      text: 'Care Coordination Note Logged',
       desc: noteText,
     });
     loadAllData();
@@ -190,130 +156,201 @@ export function App() {
     }
   };
 
-  const getBreadcrumbTitle = () => {
-    switch (activeTab) {
-      case 'pipeline': return 'Pipeline & Funnel Stages';
-      case 'leads': return 'All Leads Directory';
-      case 'settings': return 'Practice & CRM Settings';
-    }
-  };
-
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: 'var(--bg-app)' }}>
-      {/* Left Twenty Workspace Sidebar */}
-      <Sidebar
+    <div style={{ minHeight: '100vh', backgroundColor: 'var(--hc-canvas)', display: 'flex', flexDirection: 'column' }}>
+      {/* 1. TOP GLOBAL STICKY HEADER */}
+      <ClassicHeader
         activeTab={activeTab}
         onSelectTab={setActiveTab}
-        onOpenImport={() => setIsImportOpen(true)}
-        onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
-        leadsCount={leads.length}
-        isCollapsed={isSidebarCollapsed}
-        onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+        onOpenSettings={() => setIsSettingsOpen(true)}
       />
 
-      {/* Main Workspace Body */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, overflowX: 'hidden' }}>
-        {/* Top Navbar with Breadcrumbs & Actions */}
-        <nav
+      {/* 2. MAIN CONTAINER CANVAS */}
+      <main
+        style={{
+          flex: 1,
+          padding: '20px 24px',
+          maxWidth: '1600px',
+          width: '100%',
+          margin: '0 auto',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '14px',
+        }}
+      >
+        {/* Optional Sub-Navigation Strip (Care Hub) */}
+        <div
           style={{
-            height: '64px',
             backgroundColor: '#ffffff',
-            borderBottom: '1px solid var(--border-subtle)',
-            padding: '0 24px',
+            border: '1px solid var(--hc-border)',
+            borderRadius: 'var(--hc-radius)',
+            padding: '8px 14px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            position: 'sticky',
-            top: 0,
-            zIndex: 30,
+            boxShadow: 'var(--hc-shadow-2xs)',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '13px', color: 'var(--text-tertiary)' }}>Workspace</span>
-            <span style={{ fontSize: '13px', color: 'var(--text-tertiary)' }}>/</span>
-            <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>
-              {getBreadcrumbTitle()}
+            <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--hc-brand)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              Care Hub
             </span>
+            <span style={{ color: 'var(--hc-border)' }}>|</span>
+            <button
+              onClick={() => setActiveTab('pipeline')}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                fontSize: '12px',
+                fontWeight: activeTab === 'pipeline' ? 700 : 500,
+                color: activeTab === 'pipeline' ? 'var(--hc-brand)' : 'var(--hc-text-secondary)',
+                cursor: 'pointer',
+              }}
+            >
+              Pipeline Funnel
+            </button>
+            <span style={{ color: 'var(--hc-border)' }}>•</span>
+            <button
+              onClick={() => setActiveTab('leads')}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                fontSize: '12px',
+                fontWeight: activeTab === 'leads' ? 700 : 500,
+                color: activeTab === 'leads' ? 'var(--hc-brand)' : 'var(--hc-text-secondary)',
+                cursor: 'pointer',
+              }}
+            >
+              All Leads Directory ({leads.length})
+            </button>
+            <span style={{ color: 'var(--hc-border)' }}>•</span>
+            <button
+              onClick={() => setActiveTab('settings')}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                fontSize: '12px',
+                fontWeight: activeTab === 'settings' ? 700 : 500,
+                color: activeTab === 'settings' ? 'var(--hc-brand)' : 'var(--hc-text-secondary)',
+                cursor: 'pointer',
+              }}
+            >
+              Settings & SMTP
+            </button>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            {/* Dynamic Theme Color Customizer */}
-            <ThemeColorPicker currentHex={themeHex} onSelectColor={handleThemeChange} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#28a745' }} />
+            <span style={{ fontSize: '11px', color: 'var(--hc-text-secondary)', fontWeight: 600 }}>
+              Direct Primary Care Engine Active
+            </span>
+          </div>
+        </div>
 
-            <button
-              className="btn btn-secondary btn-icon"
-              onClick={() => setIsSettingsOpen(true)}
-              title="Practice Settings"
+        {/* Title Bar & Top Action Buttons */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+          <div>
+            <h1
+              style={{
+                fontSize: '22px',
+                fontWeight: 700,
+                color: 'var(--hc-brand)',
+                letterSpacing: '-0.02em',
+                margin: 0,
+              }}
             >
-              <SettingsIcon size={16} color="var(--text-secondary)" />
+              {activeTab === 'pipeline' ? 'Direct Primary Care Lead Pipeline' : activeTab === 'leads' ? 'All Leads & Patient Directory' : 'Practice & CRM Configuration'}
+            </h1>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <button
+              className="btn btn-secondary"
+              onClick={() => {
+                alert('Generating Comprehensive Direct Primary Care Utilization & Conversion Report...');
+              }}
+              style={{ position: 'relative' }}
+            >
+              <Download size={13} color="var(--hc-text-muted)" />
+              <span>Generate Report</span>
+              <span
+                style={{
+                  position: 'absolute',
+                  top: '-6px',
+                  right: '-4px',
+                  backgroundColor: '#28a745',
+                  color: '#ffffff',
+                  fontSize: '8px',
+                  fontWeight: 800,
+                  padding: '1px 4px',
+                  borderRadius: '2px',
+                }}
+              >
+                BETA
+              </span>
+            </button>
+
+            <button className="btn btn-secondary" onClick={() => setIsImportOpen(true)}>
+              <Upload size={13} />
+              <span>Smart Import</span>
             </button>
 
             <button
-              className="btn btn-primary btn-sm"
+              className="btn btn-primary"
               onClick={() => { setEditingLead(null); setIsAddLeadOpen(true); }}
             >
               <Plus size={14} />
-              <span>New Lead</span>
+              <span>New Patient Lead</span>
             </button>
           </div>
-        </nav>
+        </div>
 
-        {/* Global KPI Metrics Bar */}
-        <KPIDashboard
+        {/* Global Filter Pills Strip */}
+        <ClassicFilterBar
+          sourceFilter={sourceFilter}
+          onSourceChange={setSourceFilter}
+          statusFilter={statusFilter}
+          onStatusChange={setStatusFilter}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          onRefresh={handleManualRefresh}
+          isRefreshing={isRefreshing}
+          totalCount={leads.length}
+        />
+
+        {/* Subtitle Note */}
+        <p style={{ fontSize: '11px', color: 'var(--hc-text-secondary)', margin: 0 }}>
+          Note: Click any patient card or directory row to inspect clinical notes, dispatch nurture drip templates, and view audit timelines.
+        </p>
+
+        {/* 4-Column Operational Summary KPI Grid */}
+        <ClassicKPIGrid
           metrics={metrics}
-          activeSourceFilter={sourceFilter}
-          onSelectSourceFilter={(src) => {
-            if (src === 'SIGNED_UP') {
+          activeFilter={sourceFilter || statusFilter}
+          onSelectFilter={(filterKey) => {
+            if (filterKey === 'SIGNED_UP') {
               setStatusFilter('SIGNED_UP');
               setSourceFilter('');
             } else {
-              setSourceFilter(src);
+              setSourceFilter(filterKey);
               setStatusFilter('');
             }
           }}
         />
 
-        {/* Dynamic Workspace Tab Content */}
-        <div style={{ flex: 1, paddingTop: '16px' }}>
+        {/* Main Content View */}
+        <div style={{ marginTop: '6px' }}>
           {activeTab === 'pipeline' && (
-            <div>
-              <ViewSwitcher
-                viewMode={pipelineViewMode}
-                onToggleViewMode={setPipelineViewMode}
-                searchQuery={searchQuery}
-                onSearchChange={setSearchQuery}
-                sourceFilter={sourceFilter}
-                onSourceChange={setSourceFilter}
-                statusFilter={statusFilter}
-                onStatusChange={setStatusFilter}
-                onRefresh={handleManualRefresh}
-                isRefreshing={isRefreshing}
-                totalCount={leads.length}
-              />
-              {pipelineViewMode === 'kanban' ? (
-                <KanbanView
-                  leads={leads}
-                  onSelectLead={setSelectedLead}
-                  onUpdateLeadStatus={handleUpdateStatus}
-                  onOpenSendEmail={setEmailModalLead}
-                />
-              ) : (
-                <TableView
-                  leads={leads}
-                  onSelectLead={setSelectedLead}
-                  onUpdateLeadStatus={handleUpdateStatus}
-                  onOpenSendEmail={setEmailModalLead}
-                  onDeleteLead={handleDeleteLead}
-                  sortBy={sortBy}
-                  sortDir={sortDir}
-                  onSortChange={handleSortChange}
-                />
-              )}
-            </div>
+            <ClassicKanbanView
+              leads={leads}
+              onSelectLead={setSelectedLead}
+              onUpdateLeadStatus={handleUpdateStatus}
+              onOpenSendEmail={setEmailModalLead}
+            />
           )}
 
           {activeTab === 'leads' && (
-            <AllLeadsView
+            <ClassicAllLeadsTable
               leads={leads}
               onSelectLead={setSelectedLead}
               onOpenAddLead={() => { setEditingLead(null); setIsAddLeadOpen(true); }}
@@ -330,25 +367,26 @@ export function App() {
           )}
 
           {activeTab === 'settings' && (
-            <div style={{ padding: '0 24px 24px 24px' }}>
-              <div className="glass-card" style={{ padding: '24px' }}>
-                <h2 style={{ fontSize: '18px', fontWeight: 700, marginBottom: '8px' }}>
-                  Practice Configuration & Settings
-                </h2>
-                <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '20px' }}>
-                  Manage clinic SMTP credentials, automated nurture schedule, BigQuery sync streams, and custom brand theme.
-                </p>
-                <button className="btn btn-primary" onClick={() => setIsSettingsOpen(true)}>
-                  <SettingsIcon size={15} />
-                  <span>Open Configuration Drawer</span>
-                </button>
-              </div>
+            <div className="classic-card" style={{ padding: '24px' }}>
+              <h2 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--hc-text-heading)', marginBottom: '8px' }}>
+                Practice & CRM Settings
+              </h2>
+              <p style={{ fontSize: '12px', color: 'var(--hc-text-secondary)', marginBottom: '16px' }}>
+                Manage practice SMTP credentials, daily automated nurture schedules, BigQuery analytics sync, and practice branding.
+              </p>
+              <button className="btn btn-primary" onClick={() => setIsSettingsOpen(true)}>
+                <SettingsIcon size={14} />
+                <span>Open Practice Configuration Drawer</span>
+              </button>
             </div>
           )}
         </div>
-      </div>
+      </main>
 
-      {/* Slide-out Lead Detail Drawer */}
+      {/* 3. CLASSIC ENTERPRISE COMPLIANCE FOOTER */}
+      <ClassicFooter />
+
+      {/* Slide-out Action Drawer */}
       <LeadDetailDrawer
         lead={selectedLead}
         onClose={() => setSelectedLead(null)}
@@ -359,7 +397,7 @@ export function App() {
         onAddNote={handleAddNoteToLead}
       />
 
-      {/* Create / Edit Lead Modal */}
+      {/* Create / Edit Patient Lead Modal */}
       <LeadModal
         isOpen={isAddLeadOpen}
         onClose={() => { setIsAddLeadOpen(false); setEditingLead(null); }}
@@ -367,7 +405,7 @@ export function App() {
         lead={editingLead}
       />
 
-      {/* Smart CSV/Excel Import Wizard Modal */}
+      {/* Smart CSV/Excel Import Wizard */}
       <SmartImportModal
         isOpen={isImportOpen}
         onClose={() => setIsImportOpen(false)}
@@ -382,15 +420,15 @@ export function App() {
         onEmailSent={loadAllData}
       />
 
-      {/* Practice Settings Drawer */}
+      {/* Settings Drawer */}
       <SettingsDrawer
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
-        currentThemeHex={themeHex}
-        onThemeChange={handleThemeChange}
+        currentThemeHex="#e61952"
+        onThemeChange={() => {}}
       />
 
-      {/* Command Palette (Cmd+K / Ctrl+K) */}
+      {/* Command Palette */}
       <CommandPalette
         isOpen={isCommandPaletteOpen}
         onClose={() => setIsCommandPaletteOpen(false)}
