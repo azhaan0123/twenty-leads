@@ -9,11 +9,9 @@ import {
   Mail,
   Trash2,
   Eye,
-  CheckCircle2,
   ArrowUpDown,
-  Filter,
 } from 'lucide-react';
-import { DPCLead, NurtureStatus, SourceTab } from '../types';
+import { DPCLead, NurtureStatus } from '../types';
 
 interface AllLeadsViewProps {
   leads: DPCLead[];
@@ -142,10 +140,10 @@ export const AllLeadsView: React.FC<AllLeadsViewProps> = ({
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
         <div>
           <h2 style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
-            All Leads & Prospective Members
+            All Leads Directory
           </h2>
           <p style={{ fontSize: '12px', color: 'var(--text-tertiary)', margin: 0 }}>
-            Comprehensive directory of all community and employer inquiries ({filteredLeads.length} total)
+            Full tabular list of all community and employer patient inquiries ({filteredLeads.length} total)
           </p>
         </div>
 
@@ -154,7 +152,7 @@ export const AllLeadsView: React.FC<AllLeadsViewProps> = ({
             <Download size={14} />
             <span>Export CSV</span>
           </button>
-          <button className="btn btn-secondary" onClick={onOpenImport}>
+          <button className="btn btn-secondary" onClick={onOpenImport} title="Import CSV/Excel spreadsheet">
             <Upload size={14} />
             <span>Import</span>
           </button>

@@ -2,32 +2,23 @@ import React from 'react';
 import {
   Kanban,
   Users,
-  CheckSquare,
-  FileText,
-  BarChart3,
   Settings,
   Upload,
   Search,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
   Database,
-  Building2,
 } from 'lucide-react';
 import smartypantsLogo from '../assets/smartypants.png';
 
-export type WorkspaceTab = 'pipeline' | 'leads' | 'tasks' | 'notes' | 'analytics' | 'settings';
+export type WorkspaceTab = 'pipeline' | 'leads' | 'settings';
 
 interface SidebarProps {
   activeTab: WorkspaceTab;
   onSelectTab: (tab: WorkspaceTab) => void;
   onOpenImport: () => void;
   onOpenCommandPalette: () => void;
-  counts: {
-    leads: number;
-    tasks: number;
-    notes: number;
-  };
+  leadsCount: number;
   isCollapsed: boolean;
   onToggleCollapse: () => void;
 }
@@ -37,47 +28,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelectTab,
   onOpenImport,
   onOpenCommandPalette,
-  counts,
+  leadsCount,
   isCollapsed,
   onToggleCollapse,
 }) => {
-  const navItems = [
-    {
-      id: 'pipeline' as WorkspaceTab,
-      label: 'Pipeline',
-      icon: Kanban,
-      badge: null,
-    },
-    {
-      id: 'leads' as WorkspaceTab,
-      label: 'All Leads',
-      icon: Users,
-      badge: counts.leads > 0 ? String(counts.leads) : null,
-    },
-    {
-      id: 'tasks' as WorkspaceTab,
-      label: 'Tasks & Follow-ups',
-      icon: CheckSquare,
-      badge: counts.tasks > 0 ? String(counts.tasks) : null,
-    },
-    {
-      id: 'notes' as WorkspaceTab,
-      label: 'Clinical Notes',
-      icon: FileText,
-      badge: counts.notes > 0 ? String(counts.notes) : null,
-    },
-    {
-      id: 'analytics' as WorkspaceTab,
-      label: 'Analytics & Cohorts',
-      icon: BarChart3,
-      badge: null,
-    },
-  ];
-
   return (
     <aside
       style={{
-        width: isCollapsed ? '68px' : '250px',
+        width: isCollapsed ? '68px' : '240px',
         backgroundColor: '#ffffff',
         borderRight: '1px solid var(--border-subtle)',
         display: 'flex',
@@ -106,7 +64,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', overflow: 'hidden' }}>
             <img
               src={smartypantsLogo}
-              alt="Smartypants"
+              alt="Smartypants Medicine"
               style={{ width: '28px', height: '28px', objectFit: 'contain' }}
               onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }}
             />
@@ -122,14 +80,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
         ) : (
           <img
             src={smartypantsLogo}
-            alt="Smartypants"
+            alt="Smartypants Medicine"
             style={{ width: '28px', height: '28px', objectFit: 'contain' }}
             onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }}
           />
         )}
       </div>
 
-      {/* Quick Search Button */}
+      {/* Quick Search Button (⌘K) */}
       <div style={{ padding: isCollapsed ? '12px 10px' : '12px 14px' }}>
         <button
           onClick={onOpenCommandPalette}
@@ -148,7 +106,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             cursor: 'pointer',
             transition: 'all 150ms ease',
           }}
-          title="Search anything (⌘K)"
+          title="Search leads & actions (⌘K)"
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Search size={14} color="var(--text-tertiary)" />
@@ -162,7 +120,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </button>
       </div>
 
-      {/* Main Navigation Section */}
+      {/* Navigation Section */}
       <div style={{ padding: '0 10px', flex: 1, overflowY: 'auto' }}>
         {!isCollapsed && (
           <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-tertiary)', padding: '8px 8px 4px 8px', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
@@ -171,71 +129,97 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-          {navItems.map((item) => {
-            const isActive = activeTab === item.id;
-            const Icon = item.icon;
+          {/* Pipeline */}
+          <button
+            onClick={() => onSelectTab('pipeline')}
+            title={isCollapsed ? 'Pipeline' : undefined}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: isCollapsed ? 'center' : 'space-between',
+              width: '100%',
+              padding: isCollapsed ? '10px' : '8px 12px',
+              borderRadius: 'var(--radius-md)',
+              border: 'none',
+              backgroundColor: activeTab === 'pipeline' ? 'var(--brand-subtle)' : 'transparent',
+              color: activeTab === 'pipeline' ? 'var(--brand-primary)' : 'var(--text-secondary)',
+              fontWeight: activeTab === 'pipeline' ? 600 : 500,
+              fontSize: '13px',
+              cursor: 'pointer',
+              transition: 'all 120ms ease',
+            }}
+            onMouseEnter={(e) => {
+              if (activeTab !== 'pipeline') e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
+            }}
+            onMouseLeave={(e) => {
+              if (activeTab !== 'pipeline') e.currentTarget.style.backgroundColor = 'transparent';
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <Kanban size={16} color={activeTab === 'pipeline' ? 'var(--brand-primary)' : 'var(--text-secondary)'} />
+              {!isCollapsed && <span>Pipeline</span>}
+            </div>
+          </button>
 
-            return (
-              <button
-                key={item.id}
-                onClick={() => onSelectTab(item.id)}
-                title={isCollapsed ? item.label : undefined}
+          {/* All Leads */}
+          <button
+            onClick={() => onSelectTab('leads')}
+            title={isCollapsed ? 'All Leads' : undefined}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: isCollapsed ? 'center' : 'space-between',
+              width: '100%',
+              padding: isCollapsed ? '10px' : '8px 12px',
+              borderRadius: 'var(--radius-md)',
+              border: 'none',
+              backgroundColor: activeTab === 'leads' ? 'var(--brand-subtle)' : 'transparent',
+              color: activeTab === 'leads' ? 'var(--brand-primary)' : 'var(--text-secondary)',
+              fontWeight: activeTab === 'leads' ? 600 : 500,
+              fontSize: '13px',
+              cursor: 'pointer',
+              transition: 'all 120ms ease',
+            }}
+            onMouseEnter={(e) => {
+              if (activeTab !== 'leads') e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
+            }}
+            onMouseLeave={(e) => {
+              if (activeTab !== 'leads') e.currentTarget.style.backgroundColor = 'transparent';
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <Users size={16} color={activeTab === 'leads' ? 'var(--brand-primary)' : 'var(--text-secondary)'} />
+              {!isCollapsed && <span>All Leads</span>}
+            </div>
+
+            {!isCollapsed && leadsCount > 0 && (
+              <span
                 style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: isCollapsed ? 'center' : 'space-between',
-                  width: '100%',
-                  padding: isCollapsed ? '10px' : '8px 12px',
-                  borderRadius: 'var(--radius-md)',
-                  border: 'none',
-                  backgroundColor: isActive ? 'var(--brand-subtle)' : 'transparent',
-                  color: isActive ? 'var(--brand-primary)' : 'var(--text-secondary)',
-                  fontWeight: isActive ? 600 : 500,
-                  fontSize: '13px',
-                  cursor: 'pointer',
-                  transition: 'all 120ms ease',
-                }}
-                onMouseEnter={(e) => {
-                  if (!isActive) e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
-                }}
-                onMouseLeave={(e) => {
-                  if (!isActive) e.currentTarget.style.backgroundColor = 'transparent';
+                  fontSize: '10px',
+                  fontWeight: 700,
+                  backgroundColor: activeTab === 'leads' ? '#ffffff' : '#f1f5f9',
+                  color: activeTab === 'leads' ? 'var(--brand-primary)' : 'var(--text-secondary)',
+                  padding: '1px 6px',
+                  borderRadius: '10px',
+                  border: '1px solid var(--border-subtle)',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <Icon size={16} color={isActive ? 'var(--brand-primary)' : 'var(--text-secondary)'} />
-                  {!isCollapsed && <span>{item.label}</span>}
-                </div>
-
-                {!isCollapsed && item.badge && (
-                  <span
-                    style={{
-                      fontSize: '10px',
-                      fontWeight: 700,
-                      backgroundColor: isActive ? '#ffffff' : '#f1f5f9',
-                      color: isActive ? 'var(--brand-primary)' : 'var(--text-secondary)',
-                      padding: '1px 6px',
-                      borderRadius: '10px',
-                      border: '1px solid var(--border-subtle)',
-                    }}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+                {leadsCount}
+              </span>
+            )}
+          </button>
         </div>
 
-        {/* Tools Section */}
+        {/* Management Section */}
         <div style={{ marginTop: '20px' }}>
           {!isCollapsed && (
             <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-tertiary)', padding: '8px 8px 4px 8px', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
-              Management
+              Data & Settings
             </div>
           )}
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+            {/* Import Data */}
             <button
               onClick={onOpenImport}
               style={{
@@ -255,12 +239,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }}
               onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--bg-hover)'; }}
               onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
-              title="Import CSV/Excel"
+              title="Import Spreadsheet (CSV / Excel)"
             >
               <Upload size={16} color="var(--text-secondary)" />
               {!isCollapsed && <span>Import Data</span>}
             </button>
 
+            {/* Settings */}
             <button
               onClick={() => onSelectTab('settings')}
               style={{
@@ -284,7 +269,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onMouseLeave={(e) => {
                 if (activeTab !== 'settings') e.currentTarget.style.backgroundColor = 'transparent';
               }}
-              title="Settings & SMTP"
+              title="Settings & Practice SMTP"
             >
               <Settings size={16} color={activeTab === 'settings' ? 'var(--brand-primary)' : 'var(--text-secondary)'} />
               {!isCollapsed && <span>Settings</span>}
@@ -293,7 +278,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       </div>
 
-      {/* Sidebar Footer: BigQuery & User */}
+      {/* Sidebar Footer */}
       <div
         style={{
           padding: '12px 14px',
@@ -307,11 +292,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#059669', boxShadow: '0 0 6px #059669' }} />
             <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-              BigQuery <strong>Live</strong>
+              BigQuery <strong>Streaming</strong>
             </div>
           </div>
         ) : (
-          <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#059669' }} title="BigQuery Live Stream Active" />
+          <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#059669' }} title="BigQuery Live Streaming Active" />
         )}
 
         <button
