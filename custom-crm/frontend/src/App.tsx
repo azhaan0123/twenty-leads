@@ -5,6 +5,7 @@ import { ClassicFilterBar } from './components/ClassicFilterBar';
 import { ClassicKanbanView } from './components/ClassicKanbanView';
 import { ClassicAllLeadsTable } from './components/ClassicAllLeadsTable';
 import { ClassicFooter } from './components/ClassicFooter';
+import { CareHubSegmentedSwitch } from './components/CareHubSegmentedSwitch';
 import { LeadDetailDrawer } from './components/LeadDetailDrawer';
 import { LeadModal } from './components/LeadModal';
 import { SmartImportModal } from './components/SmartImportModal';
@@ -25,8 +26,6 @@ import {
   Upload,
   Plus,
   Settings as SettingsIcon,
-  LayoutDashboard,
-  Users,
 } from 'lucide-react';
 import { WorkspaceTab } from './components/Sidebar';
 
@@ -160,7 +159,7 @@ export function App() {
       {/* 1. TOP GLOBAL STICKY HEADER (Logo Only) */}
       <ClassicHeader onLogoClick={() => setActiveTab('pipeline')} />
 
-      {/* 2. MAIN CONTAINER CANVAS (Spacious horizontal padding) */}
+      {/* 2. MAIN CONTAINER CANVAS */}
       <main
         style={{
           flex: 1,
@@ -173,13 +172,13 @@ export function App() {
           gap: '14px',
         }}
       >
-        {/* Care Hub Sub-Navigation Strip */}
+        {/* Care Hub Sub-Navigation Strip with Bouncy Segmented Switch */}
         <div
           style={{
             backgroundColor: '#ffffff',
             border: '1px solid var(--hc-border)',
             borderRadius: 'var(--hc-radius)',
-            padding: '6px 12px',
+            padding: '6px 14px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -188,65 +187,12 @@ export function App() {
             gap: '8px',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--hc-brand)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              Care Hub
-            </span>
-            <span style={{ color: 'var(--hc-border)' }}>|</span>
-            <button
-              onClick={() => setActiveTab('pipeline')}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                fontSize: '12px',
-                fontWeight: activeTab === 'pipeline' ? 700 : 500,
-                color: activeTab === 'pipeline' ? 'var(--hc-brand)' : 'var(--hc-text-secondary)',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px',
-              }}
-            >
-              <LayoutDashboard size={13} />
-              <span>Pipeline Funnel</span>
-            </button>
-            <span style={{ color: 'var(--hc-border)' }}>•</span>
-            <button
-              onClick={() => setActiveTab('leads')}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                fontSize: '12px',
-                fontWeight: activeTab === 'leads' ? 700 : 500,
-                color: activeTab === 'leads' ? 'var(--hc-brand)' : 'var(--hc-text-secondary)',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px',
-              }}
-            >
-              <Users size={13} />
-              <span>All Leads Directory ({leads.length})</span>
-            </button>
-            <span style={{ color: 'var(--hc-border)' }}>•</span>
-            <button
-              onClick={() => setActiveTab('settings')}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                fontSize: '12px',
-                fontWeight: activeTab === 'settings' ? 700 : 500,
-                color: activeTab === 'settings' ? 'var(--hc-brand)' : 'var(--hc-text-secondary)',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px',
-              }}
-            >
-              <SettingsIcon size={13} />
-              <span>Settings & SMTP</span>
-            </button>
-          </div>
+          {/* Bouncy Segmented Switch */}
+          <CareHubSegmentedSwitch
+            activeTab={activeTab}
+            onSelectTab={setActiveTab}
+            leadsCount={leads.length}
+          />
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#28a745' }} />
