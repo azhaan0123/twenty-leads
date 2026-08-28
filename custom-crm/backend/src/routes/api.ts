@@ -6,6 +6,8 @@ import { SmtpController } from '../controllers/smtp.controller';
 import { ScheduleController } from '../controllers/schedule.controller';
 import { MetricsController } from '../controllers/metrics.controller';
 import { BigQueryController } from '../controllers/bigquery.controller';
+import { TasksController } from '../controllers/tasks.controller';
+import { NotesController } from '../controllers/notes.controller';
 import { DRIP_TEMPLATES } from '../services/drip.service';
 
 const router = Router();
@@ -20,6 +22,18 @@ router.patch('/leads/:id', LeadsController.update);
 router.delete('/leads/:id', LeadsController.delete);
 router.post('/leads/:id/drip', LeadsController.sendDrip);
 router.post('/leads/:id/activities', LeadsController.addActivity);
+
+// --- Tasks Endpoints ---
+router.get('/tasks', TasksController.getAll);
+router.post('/tasks', TasksController.create);
+router.put('/tasks/:id', TasksController.update);
+router.delete('/tasks/:id', TasksController.delete);
+
+// --- Notes Endpoints ---
+router.get('/notes', NotesController.getAll);
+router.post('/notes', NotesController.create);
+router.put('/notes/:id', NotesController.update);
+router.delete('/notes/:id', NotesController.delete);
 
 // --- Drip Templates Endpoint ---
 router.get('/drip-templates', (req, res) => {

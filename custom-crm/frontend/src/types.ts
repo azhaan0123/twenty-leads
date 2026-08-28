@@ -10,7 +10,7 @@ export type NurtureStatus =
 export type SourceTab = 'community' | 'employer' | 'website' | 'manual' | 'referral' | string;
 
 export interface LeadActivity {
-  type: 'system' | 'email' | 'note' | 'status_change' | 'import';
+  type: 'system' | 'email' | 'note' | 'status_change' | 'import' | 'task';
   text: string;
   desc?: string;
   date: string;
@@ -38,6 +38,37 @@ export interface DPCLead {
   notes?: string;
   activities_json: LeadActivity[];
   extra_data: Record<string, any>;
+  created_at: string;
+  updated_at: string;
+}
+
+export type TaskPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+export type TaskStatus = 'TODO' | 'IN_PROGRESS' | 'DONE';
+
+export interface TaskItem {
+  id: number;
+  title: string;
+  description?: string;
+  due_date?: string;
+  priority: TaskPriority;
+  status: TaskStatus;
+  lead_id?: number;
+  lead_ref_id?: string;
+  lead_name?: string;
+  assigned_to?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface NoteItem {
+  id: number;
+  title: string;
+  body: string;
+  lead_id?: number;
+  lead_ref_id?: string;
+  lead_name?: string;
+  author: string;
+  is_pinned: boolean;
   created_at: string;
   updated_at: string;
 }

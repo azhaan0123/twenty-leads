@@ -132,6 +132,38 @@ export async function initDatabase() {
     );
   `);
 
+  await dbRun(`
+    CREATE TABLE IF NOT EXISTS tasks (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      description TEXT,
+      due_date TEXT,
+      priority TEXT DEFAULT 'MEDIUM',
+      status TEXT DEFAULT 'TODO',
+      lead_id INTEGER,
+      lead_ref_id TEXT,
+      lead_name TEXT,
+      assigned_to TEXT,
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now'))
+    );
+  `);
+
+  await dbRun(`
+    CREATE TABLE IF NOT EXISTS notes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      body TEXT NOT NULL,
+      lead_id INTEGER,
+      lead_ref_id TEXT,
+      lead_name TEXT,
+      author TEXT DEFAULT 'Care Coordinator',
+      is_pinned INTEGER DEFAULT 0,
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now'))
+    );
+  `);
+
   // Initialize Lead Sequence if empty
   const seq = await dbGet('SELECT * FROM lead_sequences WHERE id = 1');
   if (!seq) {
