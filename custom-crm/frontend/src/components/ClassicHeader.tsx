@@ -11,7 +11,7 @@ export const ClassicHeader: React.FC<ClassicHeaderProps> = ({ onLogoClick }) => 
       style={{
         backgroundColor: '#ffffff',
         borderBottom: '1px solid var(--hc-border)',
-        padding: '0 16px',
+        padding: '0 36px',
         height: '52px',
         display: 'flex',
         alignItems: 'center',

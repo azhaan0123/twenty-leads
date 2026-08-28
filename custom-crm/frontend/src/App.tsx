@@ -160,16 +160,17 @@ export function App() {
       {/* 1. TOP GLOBAL STICKY HEADER (Logo Only) */}
       <ClassicHeader onLogoClick={() => setActiveTab('pipeline')} />
 
-      {/* 2. MAIN CONTAINER CANVAS (Tight horizontal padding) */}
+      {/* 2. MAIN CONTAINER CANVAS (Spacious horizontal padding) */}
       <main
         style={{
           flex: 1,
-          padding: '12px 14px',
+          padding: '18px 36px',
+          maxWidth: '1720px',
           width: '100%',
           margin: '0 auto',
           display: 'flex',
           flexDirection: 'column',
-          gap: '10px',
+          gap: '14px',
         }}
       >
         {/* Care Hub Sub-Navigation Strip */}

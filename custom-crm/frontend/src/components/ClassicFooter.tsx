@@ -6,7 +6,7 @@ export const ClassicFooter: React.FC = () => {
       style={{
         backgroundColor: 'var(--hc-surface-recessed)',
         borderTop: '1px solid var(--hc-border)',
-        padding: '14px 24px',
+        padding: '14px 36px',
         marginTop: 'auto',
       }}
     >
