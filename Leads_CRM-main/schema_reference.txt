@@ -1,0 +1,177 @@
+# Django Models Schema Reference (Old)
+
+This file serves as a reference for the original model structures before schema updates are applied.
+
+## email_outreach/models.py:
+```python
+from django.db import models
+from .fields import EncryptedCharField
+
+class ClientSMTPConfig(models.Model):
+    client_id = models.UUIDField(unique=True, help_text="External practice/DPC ID")
+    clinic_name = models.CharField(max_length=255, default='Our Clinic', help_text="Tenant name for email templates")
+    from_address = models.EmailField(help_text="The email address to send from")
+    host = models.CharField(max_length=255)
+    port = models.IntegerField()
+    username = models.CharField(max_length=255)
+    password = EncryptedCharField(help_text="Store hashed/encrypted in production")
+    use_ssl = models.BooleanField(default=True, editable=False, help_text="use_ssl is always True; plaintext SMTP is not supported")
+    is_active = models.BooleanField(default=True)
+
+class EmailSendLog(models.Model):
+    STATUS_CHOICES = (
+        ('SUCCESS', 'Success'),
+        ('FAILED', 'Failed'),
+    )
+    client_id = models.UUIDField(help_text="External practice/DPC ID")
+    patient_reference_id = models.CharField(max_length=255)
+    reminder_type = models.CharField(max_length=100)
+    interval_day = models.IntegerField(null=True, blank=True, help_text="The interval day of this reminder")
+    target_event_date = models.DateField(help_text="The date of the actual event (e.g. appointment date) this email is reminding about")
+    sent_at = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['client_id', 'patient_reference_id', 'reminder_type', 'target_event_date', 'interval_day'])
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=['client_id', 'patient_reference_id', 'reminder_type', 'target_event_date', 'interval_day'],
+                condition=models.Q(status='SUCCESS'),
+                name='unique_success_send_log'
+            )
+        ]
+
+class ReminderConfig(models.Model):
+    REMINDER_CHOICES = (
+        ('ANNUAL', 'Annual Exam'),
+        ('LAB', 'Lab Work'),
+        ('6_MONTH', '6 Month Checkup'),
+        ('REVIEW', 'Review Request'),
+    )
+    client_id = models.UUIDField(help_text="External practice/DPC ID")
+    reminder_type = models.CharField(max_length=50, choices=REMINDER_CHOICES)
+    is_active = models.BooleanField(default=False)
+    intervals_json = models.JSONField(default=list)
+    email_subject = models.CharField(max_length=255)
+    email_body = models.TextField()
+    api_endpoint = models.CharField(
+        max_length=255, 
+        null=True, 
+        blank=True,
+        help_text="API endpoint to fetch due patients, e.g. /api/reminders/annual-exam/"
+    )
+
+    class Meta:
+        unique_together = ('client_id', 'reminder_type')
+
+class PatientPreference(models.Model):
+    client_id = models.UUIDField(help_text="External practice/DPC ID")
+    patient_reference_id = models.CharField(max_length=255, db_index=True)
+    
+    # Consent flags
+    email_opted_in = models.BooleanField(default=True)
+    sms_opted_in = models.BooleanField(default=True)
+    
+    # Behavioral flags
+    is_unhappy = models.BooleanField(
+        default=False,
+        help_text="If true, skip REVIEW_REQUEST reminders"
+    )
+    
+    # Overrides
+    manual_annual_exam_due_date = models.DateField(
+        null=True,
+        blank=True,
+        help_text="Manual override for annual exam due date"
+    )
+    
+    # Audit
+    opted_out_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="When patient unsubscribed"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        unique_together = ('client_id', 'patient_reference_id')
+        db_table = 'email_outreach_patient_preference'
+
+class ClinicTaskList(models.Model):
+    STATUS_CHOICES = (
+        ('PENDING', 'Pending'),
+        ('COMPLETED', 'Completed'),
+    )
+    REASON_CHOICES = (
+        ('NO_EMAIL', 'No Email Address'),
+        ('OPTED_OUT', 'Patient Opted Out'),
+        ('UNHAPPY', 'Patient Unhappy'),
+        ('OTHER', 'Other'),
+    )
+    
+    client_id = models.UUIDField(help_text="External practice/DPC ID")
+    patient_reference_id = models.CharField(max_length=255)
+    patient_name = models.CharField(max_length=255, default="Patient")
+    patient_phone = models.CharField(max_length=50, null=True, blank=True)
+    
+    task_reason = models.CharField(
+        max_length=50,
+        choices=REASON_CHOICES,
+        help_text="Why this patient needs manual outreach"
+    )
+    reminder_type = models.CharField(
+        max_length=100,
+        help_text="Which reminder this task relates to (ANNUAL, LAB, 6_MONTH, REVIEW)"
+    )
+    
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDING')
+    notes = models.TextField(null=True, blank=True, help_text="Staff notes")
+    assigned_staff = models.CharField(max_length=255, null=True, blank=True)
+    
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        db_table = 'email_outreach_clinic_task_list'
+        indexes = [
+            models.Index(fields=['client_id', 'status'], name='ctl_client_status_idx'),
+            models.Index(fields=['client_id', 'reminder_type'], name='ctl_client_type_idx'),
+        ]
+
+class ReminderAttachment(models.Model):
+    reminder_config = models.ForeignKey(ReminderConfig, related_name='attachments', on_delete=models.CASCADE)
+    file = models.FileField(upload_to='attachments/')
+    filename = models.CharField(max_length=255)
+    is_inline = models.BooleanField(default=False)
+    content_id = models.CharField(max_length=255, null=True, blank=True)
+
+class ReminderQueue(models.Model):
+    STATUS_CHOICES = (
+        ('PENDING', 'Pending Review'),
+        ('APPROVED', 'Approved'),
+        ('PROCESSING', 'Processing'),
+        ('SENT', 'Sent'),
+        ('FAILED', 'Failed'),
+        ('CANCELLED', 'Cancelled'),
+    )
+    client_id = models.UUIDField(help_text="External practice/DPC ID")
+    patient_reference_id = models.CharField(max_length=255)
+    patient_name = models.CharField(max_length=255, default="Patient", help_text="Patient name for template substitution")
+    recipient_email = models.EmailField()
+    reminder_type = models.CharField(max_length=100)
+    target_event_date = models.DateField(help_text="The date of the actual event (e.g. appointment date) this email is reminding about")
+    scheduled_send_date = models.DateField()
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDING')
+    updated_at = models.DateTimeField(auto_now=True)
+
+class ConfigAuditLog(models.Model):
+    client_id = models.UUIDField()
+    action = models.CharField(max_length=255)
+    endpoint = models.CharField(max_length=255)
+    old_values = models.JSONField(default=dict)
+    new_values = models.JSONField(default=dict)
+    timestamp = models.DateTimeField(auto_now_add=True)
+```
