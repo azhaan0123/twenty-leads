@@ -27,7 +27,6 @@ import {
   Settings as SettingsIcon,
   LayoutDashboard,
   Users,
-  CheckCircle2,
 } from 'lucide-react';
 import { WorkspaceTab } from './components/Sidebar';
 
@@ -158,37 +157,34 @@ export function App() {
 
   return (
     <div style={{ minHeight: '100vh', backgroundColor: 'var(--hc-canvas)', display: 'flex', flexDirection: 'column' }}>
-      {/* 1. TOP GLOBAL STICKY HEADER */}
-      <ClassicHeader
-        activeTab={activeTab}
-        onSelectTab={setActiveTab}
-        onOpenSettings={() => setIsSettingsOpen(true)}
-      />
+      {/* 1. TOP GLOBAL STICKY HEADER (Logo Only) */}
+      <ClassicHeader onLogoClick={() => setActiveTab('pipeline')} />
 
-      {/* 2. MAIN CONTAINER CANVAS */}
+      {/* 2. MAIN CONTAINER CANVAS (Tight horizontal padding) */}
       <main
         style={{
           flex: 1,
-          padding: '20px 24px',
-          maxWidth: '1600px',
+          padding: '12px 14px',
           width: '100%',
           margin: '0 auto',
           display: 'flex',
           flexDirection: 'column',
-          gap: '14px',
+          gap: '10px',
         }}
       >
-        {/* Optional Sub-Navigation Strip (Care Hub) */}
+        {/* Care Hub Sub-Navigation Strip */}
         <div
           style={{
             backgroundColor: '#ffffff',
             border: '1px solid var(--hc-border)',
             borderRadius: 'var(--hc-radius)',
-            padding: '8px 14px',
+            padding: '6px 12px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             boxShadow: 'var(--hc-shadow-2xs)',
+            flexWrap: 'wrap',
+            gap: '8px',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -205,9 +201,13 @@ export function App() {
                 fontWeight: activeTab === 'pipeline' ? 700 : 500,
                 color: activeTab === 'pipeline' ? 'var(--hc-brand)' : 'var(--hc-text-secondary)',
                 cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
               }}
             >
-              Pipeline Funnel
+              <LayoutDashboard size={13} />
+              <span>Pipeline Funnel</span>
             </button>
             <span style={{ color: 'var(--hc-border)' }}>•</span>
             <button
@@ -219,9 +219,13 @@ export function App() {
                 fontWeight: activeTab === 'leads' ? 700 : 500,
                 color: activeTab === 'leads' ? 'var(--hc-brand)' : 'var(--hc-text-secondary)',
                 cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
               }}
             >
-              All Leads Directory ({leads.length})
+              <Users size={13} />
+              <span>All Leads Directory ({leads.length})</span>
             </button>
             <span style={{ color: 'var(--hc-border)' }}>•</span>
             <button
@@ -233,26 +237,30 @@ export function App() {
                 fontWeight: activeTab === 'settings' ? 700 : 500,
                 color: activeTab === 'settings' ? 'var(--hc-brand)' : 'var(--hc-text-secondary)',
                 cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
               }}
             >
-              Settings & SMTP
+              <SettingsIcon size={13} />
+              <span>Settings & SMTP</span>
             </button>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#28a745' }} />
+            <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#28a745' }} />
             <span style={{ fontSize: '11px', color: 'var(--hc-text-secondary)', fontWeight: 600 }}>
-              Direct Primary Care Engine Active
+              DPC Outreach Engine Active
             </span>
           </div>
         </div>
 
         {/* Title Bar & Top Action Buttons */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
           <div>
             <h1
               style={{
-                fontSize: '22px',
+                fontSize: '20px',
                 fontWeight: 700,
                 color: 'var(--hc-brand)',
                 letterSpacing: '-0.02em',
@@ -263,7 +271,7 @@ export function App() {
             </h1>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <button
               className="btn btn-secondary"
               onClick={() => {
@@ -276,7 +284,7 @@ export function App() {
               <span
                 style={{
                   position: 'absolute',
-                  top: '-6px',
+                  top: '-5px',
                   right: '-4px',
                   backgroundColor: '#28a745',
                   color: '#ffffff',
@@ -339,7 +347,7 @@ export function App() {
         />
 
         {/* Main Content View */}
-        <div style={{ marginTop: '6px' }}>
+        <div style={{ marginTop: '4px' }}>
           {activeTab === 'pipeline' && (
             <ClassicKanbanView
               leads={leads}
@@ -367,7 +375,7 @@ export function App() {
           )}
 
           {activeTab === 'settings' && (
-            <div className="classic-card" style={{ padding: '24px' }}>
+            <div className="classic-card" style={{ padding: '20px' }}>
               <h2 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--hc-text-heading)', marginBottom: '8px' }}>
                 Practice & CRM Settings
               </h2>

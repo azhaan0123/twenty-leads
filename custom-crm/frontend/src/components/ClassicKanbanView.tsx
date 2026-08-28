@@ -3,12 +3,6 @@ import {
   Mail,
   ArrowRight,
   ArrowLeft,
-  Calendar,
-  Building2,
-  Users,
-  CheckCircle2,
-  Clock,
-  Sparkles,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { DPCLead, NurtureStatus } from '../types';
@@ -17,18 +11,19 @@ export interface StageConfig {
   id: NurtureStatus;
   label: string;
   sublabel: string;
-  badgeClass: string;
-  headerColor: string;
+  subtleBorderColor: string;
+  badgeBg: string;
+  badgeColor: string;
 }
 
 export const CLASSIC_STAGES: StageConfig[] = [
-  { id: 'W1-Day1', label: 'Day 1: Welcome', sublabel: 'Initial Outreach', badgeClass: 'badge-info', headerColor: '#007bff' },
-  { id: 'W1-Day3', label: 'Day 3: Savings', sublabel: 'Cost Comparison', badgeClass: 'badge-info', headerColor: '#007bff' },
-  { id: 'W1-Day7', label: 'Day 7: Enroll', sublabel: 'Membership Call', badgeClass: 'badge-warning', headerColor: '#ffc107' },
-  { id: 'W1-Day14', label: 'Day 14: Last Note', sublabel: 'Final Touchpoint', badgeClass: 'badge-warning', headerColor: '#ffc107' },
-  { id: 'SIGNED_UP', label: 'Signed Up 🏆', sublabel: 'Enrolled Members', badgeClass: 'badge-success', headerColor: '#28a745' },
-  { id: 'OPTED_OUT', label: 'Opted Out', sublabel: 'Unsubscribed', badgeClass: 'badge-danger', headerColor: '#e61952' },
-  { id: 'NON_RESPONSIVE', label: 'Non Responsive', sublabel: 'Dormant Archive', badgeClass: 'badge-source', headerColor: '#6c757d' },
+  { id: 'W1-Day1', label: 'Day 1: Welcome', sublabel: 'Initial Outreach', subtleBorderColor: 'rgba(0, 123, 255, 0.25)', badgeBg: '#cce5ff', badgeColor: '#004085' },
+  { id: 'W1-Day3', label: 'Day 3: Savings', sublabel: 'Cost Comparison', subtleBorderColor: 'rgba(0, 123, 255, 0.25)', badgeBg: '#cce5ff', badgeColor: '#004085' },
+  { id: 'W1-Day7', label: 'Day 7: Enroll', sublabel: 'Membership Call', subtleBorderColor: 'rgba(255, 193, 7, 0.35)', badgeBg: '#fff3cd', badgeColor: '#856404' },
+  { id: 'W1-Day14', label: 'Day 14: Last Note', sublabel: 'Final Touchpoint', subtleBorderColor: 'rgba(255, 193, 7, 0.35)', badgeBg: '#fff3cd', badgeColor: '#856404' },
+  { id: 'SIGNED_UP', label: 'Signed Up 🏆', sublabel: 'Enrolled Members', subtleBorderColor: 'rgba(40, 167, 69, 0.3)', badgeBg: '#d4edda', badgeColor: '#155724' },
+  { id: 'OPTED_OUT', label: 'Opted Out', sublabel: 'Unsubscribed', subtleBorderColor: 'rgba(230, 25, 82, 0.25)', badgeBg: '#f8d7da', badgeColor: '#721c24' },
+  { id: 'NON_RESPONSIVE', label: 'Non Responsive', sublabel: 'Dormant Archive', subtleBorderColor: 'rgba(108, 117, 125, 0.22)', badgeBg: '#e9ecef', badgeColor: '#495057' },
 ];
 
 interface ClassicKanbanViewProps {
@@ -92,9 +87,9 @@ export const ClassicKanbanView: React.FC<ClassicKanbanViewProps> = ({
     <div
       style={{
         display: 'flex',
-        gap: '12px',
+        gap: '10px',
         overflowX: 'auto',
-        paddingBottom: '16px',
+        paddingBottom: '12px',
         minHeight: '520px',
       }}
     >
@@ -105,24 +100,23 @@ export const ClassicKanbanView: React.FC<ClassicKanbanViewProps> = ({
           <div
             key={stage.id}
             style={{
-              flex: '0 0 280px',
+              flex: '0 0 270px',
               backgroundColor: 'var(--hc-surface-recessed)',
-              border: '1px solid var(--hc-border)',
+              border: `1px solid ${stage.subtleBorderColor}`,
               borderRadius: 'var(--hc-radius)',
               display: 'flex',
               flexDirection: 'column',
               maxHeight: '75vh',
             }}
           >
-            {/* Stage Column Header */}
+            {/* Stage Column Header - Clean without heavy top border */}
             <div
               style={{
-                padding: '10px 12px',
+                padding: '9px 12px',
                 borderBottom: '1px solid var(--hc-border)',
                 backgroundColor: '#ffffff',
                 borderTopLeftRadius: 'var(--hc-radius)',
                 borderTopRightRadius: 'var(--hc-radius)',
-                borderTop: `3px solid ${stage.headerColor}`,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
@@ -139,13 +133,12 @@ export const ClassicKanbanView: React.FC<ClassicKanbanViewProps> = ({
 
               <span
                 style={{
-                  fontSize: '11px',
+                  fontSize: '10px',
                   fontWeight: 700,
-                  padding: '2px 8px',
+                  padding: '2px 7px',
                   borderRadius: 'var(--hc-radius)',
-                  backgroundColor: 'var(--hc-surface-pill)',
-                  color: 'var(--hc-text-primary)',
-                  border: '1px solid var(--hc-border)',
+                  backgroundColor: stage.badgeBg,
+                  color: stage.badgeColor,
                 }}
               >
                 {stageLeads.length}
@@ -155,7 +148,7 @@ export const ClassicKanbanView: React.FC<ClassicKanbanViewProps> = ({
             {/* Stage Lead Cards */}
             <div
               style={{
-                padding: '10px',
+                padding: '8px',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '8px',
@@ -166,7 +159,7 @@ export const ClassicKanbanView: React.FC<ClassicKanbanViewProps> = ({
               {stageLeads.length === 0 ? (
                 <div
                   style={{
-                    padding: '24px 12px',
+                    padding: '20px 10px',
                     textAlign: 'center',
                     color: 'var(--hc-text-muted)',
                     fontSize: '11px',
@@ -190,10 +183,10 @@ export const ClassicKanbanView: React.FC<ClassicKanbanViewProps> = ({
                         backgroundColor: '#ffffff',
                         border: '1px solid var(--hc-border)',
                         borderRadius: 'var(--hc-radius)',
-                        padding: '12px',
+                        padding: '10px 12px',
                         display: 'flex',
                         flexDirection: 'column',
-                        gap: '8px',
+                        gap: '6px',
                         boxShadow: 'var(--hc-shadow-2xs)',
                         cursor: 'pointer',
                         transition: 'border-color 150ms ease, box-shadow 150ms ease',
@@ -234,7 +227,7 @@ export const ClassicKanbanView: React.FC<ClassicKanbanViewProps> = ({
                             fontSize: '11px',
                             color: 'var(--hc-text-secondary)',
                             backgroundColor: 'var(--hc-surface-recessed)',
-                            padding: '4px 6px',
+                            padding: '3px 6px',
                             borderRadius: 'var(--hc-radius)',
                             border: '1px solid var(--hc-border)',
                             whiteSpace: 'nowrap',
@@ -253,7 +246,7 @@ export const ClassicKanbanView: React.FC<ClassicKanbanViewProps> = ({
                           alignItems: 'center',
                           justifyContent: 'space-between',
                           borderTop: '1px solid var(--hc-border)',
-                          paddingTop: '8px',
+                          paddingTop: '6px',
                           marginTop: '2px',
                         }}
                       >
@@ -263,7 +256,7 @@ export const ClassicKanbanView: React.FC<ClassicKanbanViewProps> = ({
                               className="btn btn-secondary btn-sm"
                               onClick={(e) => { e.stopPropagation(); onOpenSendEmail(lead); }}
                               title="Send DPC Email"
-                              style={{ padding: '3px 6px' }}
+                              style={{ padding: '2px 5px' }}
                             >
                               <Mail size={12} color="var(--hc-brand)" />
                             </button>
@@ -274,13 +267,13 @@ export const ClassicKanbanView: React.FC<ClassicKanbanViewProps> = ({
                         </div>
 
                         {/* Stage Progression Buttons */}
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
                           {prevStage && (
                             <button
                               className="btn btn-secondary btn-sm"
                               onClick={(e) => handleReverse(lead, e)}
                               title="Revert stage"
-                              style={{ padding: '3px 6px' }}
+                              style={{ padding: '2px 5px' }}
                             >
                               <ArrowLeft size={11} />
                             </button>
@@ -290,10 +283,10 @@ export const ClassicKanbanView: React.FC<ClassicKanbanViewProps> = ({
                               className="btn btn-primary btn-sm"
                               onClick={(e) => handleAdvance(lead, e)}
                               title={`Advance to ${nextStage}`}
-                              style={{ padding: '3px 8px', fontSize: '10px' }}
+                              style={{ padding: '2px 7px', fontSize: '10px' }}
                             >
                               <span>Next</span>
-                              <ArrowRight size={11} />
+                              <ArrowRight size={10} />
                             </button>
                           )}
                         </div>
