@@ -1,16 +1,23 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Header } from './components/Header';
+import { Sidebar, WorkspaceTab } from './components/Sidebar';
 import { KPIDashboard } from './components/KPIDashboard';
 import { ViewSwitcher } from './components/ViewSwitcher';
 import { KanbanView } from './components/KanbanView';
 import { TableView } from './components/TableView';
+import { AllLeadsView } from './components/AllLeadsView';
+import { TasksView } from './components/TasksView';
+import { NotesView } from './components/NotesView';
+import { AnalyticsView } from './components/AnalyticsView';
 import { LeadDetailDrawer } from './components/LeadDetailDrawer';
 import { LeadModal } from './components/LeadModal';
+import { TaskModal } from './components/TaskModal';
+import { NoteModal } from './components/NoteModal';
 import { SmartImportModal } from './components/SmartImportModal';
 import { SendEmailModal } from './components/SendEmailModal';
 import { SettingsDrawer } from './components/SettingsDrawer';
 import { CommandPalette } from './components/CommandPalette';
-import { DPCLead, KPIMetrics, NurtureStatus } from './types';
+import { ThemeColorPicker } from './components/ThemeColorPicker';
+import { DPCLead, KPIMetrics, NurtureStatus, TaskItem, NoteItem, TaskStatus } from './types';
 import {
   fetchLeads,
   fetchKPIMetrics,
@@ -18,7 +25,16 @@ import {
   updateLead,
   deleteLead,
   addLeadActivity,
+  fetchTasks,
+  createTask,
+  updateTask,
+  deleteTask,
+  fetchNotes,
+  createNote,
+  updateNote,
+  deleteNote,
 } from './services/api';
+import { Plus, Upload, Settings as SettingsIcon, Bell } from 'lucide-react';
 
 const THEME_STORAGE_KEY = 'twenty_leads_theme_color';
 const DEFAULT_BRAND_COLOR = '#e61952';
@@ -28,7 +44,6 @@ export function applyThemeColor(hex: string) {
   const root = document.documentElement;
   root.style.setProperty('--brand-primary', hex);
 
-  // Derive subtle & border tints
   const cleanHex = hex.replace('#', '');
   const r = parseInt(cleanHex.substring(0, 2), 16) || 0;
   const g = parseInt(cleanHex.substring(2, 4), 16) || 0;
@@ -47,9 +62,13 @@ export function applyThemeColor(hex: string) {
 }
 
 export function App() {
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('pipeline');
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+
   const [leads, setLeads] = useState<DPCLead[]>([]);
+  const [tasks, setTasks] = useState<TaskItem[]>([]);
+  const [notes, setNotes] = useState<NoteItem[]>([]);
   const [metrics, setMetrics] = useState<KPIMetrics | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Theme
@@ -57,8 +76,8 @@ export function App() {
     return localStorage.getItem(THEME_STORAGE_KEY) || DEFAULT_BRAND_COLOR;
   });
 
-  // View & Filter States
-  const [viewMode, setViewMode] = useState<'kanban' | 'table'>('kanban');
+  // Pipeline Filter / View Mode
+  const [pipelineViewMode, setPipelineViewMode] = useState<'kanban' | 'table'>('kanban');
   const [searchQuery, setSearchQuery] = useState('');
   const [sourceFilter, setSourceFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -74,6 +93,12 @@ export function App() {
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [emailModalLead, setEmailModalLead] = useState<DPCLead | null>(null);
 
+  // Task & Note Modals
+  const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState<TaskItem | null>(null);
+  const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
+  const [editingNote, setEditingNote] = useState<NoteItem | null>(null);
+
   // Initialize theme
   useEffect(() => {
     applyThemeColor(themeHex);
@@ -84,10 +109,10 @@ export function App() {
     applyThemeColor(hex);
   };
 
-  // Load Data
-  const loadData = useCallback(async () => {
+  // Load All CRM Data
+  const loadAllData = useCallback(async () => {
     try {
-      const [leadsRes, metricsRes] = await Promise.all([
+      const [leadsRes, metricsRes, tasksRes, notesRes] = await Promise.all([
         fetchLeads({
           search: searchQuery,
           status: statusFilter,
@@ -96,11 +121,14 @@ export function App() {
           sort_dir: sortDir,
         }),
         fetchKPIMetrics(),
+        fetchTasks(),
+        fetchNotes(),
       ]);
       setLeads(leadsRes);
       setMetrics(metricsRes);
+      setTasks(tasksRes);
+      setNotes(notesRes);
 
-      // Keep selected lead state in sync
       if (selectedLead) {
         const fresh = leadsRes.find((l) => l.id === selectedLead.id);
         if (fresh) setSelectedLead(fresh);
@@ -108,13 +136,12 @@ export function App() {
     } catch (err) {
       console.error('Error loading CRM data:', err);
     } finally {
-      setIsLoading(false);
       setIsRefreshing(false);
     }
   }, [searchQuery, statusFilter, sourceFilter, sortBy, sortDir, selectedLead]);
 
   useEffect(() => {
-    loadData();
+    loadAllData();
   }, [searchQuery, statusFilter, sourceFilter, sortBy, sortDir]);
 
   // Global Shortcut for Command Palette (Cmd+K / Ctrl+K)
@@ -131,16 +158,17 @@ export function App() {
 
   const handleManualRefresh = () => {
     setIsRefreshing(true);
-    loadData();
+    loadAllData();
   };
 
+  // --- Lead Handlers ---
   const handleSaveLead = async (data: Partial<DPCLead>) => {
     if (editingLead) {
       await updateLead(editingLead.id, data);
     } else {
       await createLead(data);
     }
-    loadData();
+    loadAllData();
   };
 
   const handleUpdateStatus = async (lead: DPCLead, nextStatus: NurtureStatus) => {
@@ -169,13 +197,13 @@ export function App() {
     }
   };
 
-  const handleAddNote = async (leadId: number, noteText: string) => {
+  const handleAddNoteToLead = async (leadId: number, noteText: string) => {
     await addLeadActivity(leadId, {
       type: 'note',
       text: 'Activity Note Logged',
       desc: noteText,
     });
-    loadData();
+    loadAllData();
   };
 
   const handleSortChange = (col: string) => {
@@ -187,72 +215,246 @@ export function App() {
     }
   };
 
+  // --- Task Handlers ---
+  const handleSaveTask = async (data: Partial<TaskItem>) => {
+    if (editingTask) {
+      await updateTask(editingTask.id, data);
+    } else {
+      await createTask(data);
+    }
+    loadAllData();
+  };
+
+  const handleUpdateTaskStatus = async (task: TaskItem, newStatus: TaskStatus) => {
+    await updateTask(task.id, { status: newStatus });
+    setTasks((prev) => prev.map((t) => (t.id === task.id ? { ...t, status: newStatus } : t)));
+  };
+
+  const handleDeleteTask = async (task: TaskItem) => {
+    await deleteTask(task.id);
+    setTasks((prev) => prev.filter((t) => t.id !== task.id));
+  };
+
+  // --- Note Handlers ---
+  const handleSaveNote = async (data: Partial<NoteItem>) => {
+    if (editingNote) {
+      await updateNote(editingNote.id, data);
+    } else {
+      await createNote(data);
+    }
+    loadAllData();
+  };
+
+  const handleTogglePinNote = async (note: NoteItem) => {
+    const updated = await updateNote(note.id, { is_pinned: !note.is_pinned });
+    setNotes((prev) => prev.map((n) => (n.id === note.id ? updated : n)));
+  };
+
+  const handleDeleteNote = async (note: NoteItem) => {
+    await deleteNote(note.id);
+    setNotes((prev) => prev.filter((n) => n.id !== note.id));
+  };
+
+  const getBreadcrumbTitle = () => {
+    switch (activeTab) {
+      case 'pipeline': return 'Pipeline & Funnel Stages';
+      case 'leads': return 'All Leads & Prospective Members';
+      case 'tasks': return 'Tasks & Clinical Follow-ups';
+      case 'notes': return 'Clinical Notes & Intake Logs';
+      case 'analytics': return 'Analytics & Cohorts';
+      case 'settings': return 'Practice & CRM Settings';
+    }
+  };
+
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-app)' }}>
-      {/* Top Header */}
-      <Header
-        onOpenAddLead={() => { setEditingLead(null); setIsAddLeadOpen(true); }}
+    <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: 'var(--bg-app)' }}>
+      {/* Left Workspace Sidebar */}
+      <Sidebar
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
         onOpenImport={() => setIsImportOpen(true)}
-        onOpenSettings={() => setIsSettingsOpen(true)}
         onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
-        currentThemeHex={themeHex}
-        onThemeChange={handleThemeChange}
-      />
-
-      {/* KPI Metric Dashboard */}
-      <KPIDashboard
-        metrics={metrics}
-        activeSourceFilter={sourceFilter}
-        onSelectSourceFilter={(src) => {
-          if (src === 'SIGNED_UP') {
-            setStatusFilter('SIGNED_UP');
-            setSourceFilter('');
-          } else {
-            setSourceFilter(src);
-            setStatusFilter('');
-          }
+        counts={{
+          leads: leads.length,
+          tasks: tasks.filter((t) => t.status !== 'DONE').length,
+          notes: notes.length,
         }}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
       />
 
-      {/* View Switcher & Filters */}
-      <ViewSwitcher
-        viewMode={viewMode}
-        onToggleViewMode={setViewMode}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        sourceFilter={sourceFilter}
-        onSourceChange={setSourceFilter}
-        statusFilter={statusFilter}
-        onStatusChange={setStatusFilter}
-        onRefresh={handleManualRefresh}
-        isRefreshing={isRefreshing}
-        totalCount={leads.length}
-      />
+      {/* Main Workspace Body */}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, overflowX: 'hidden' }}>
+        {/* Top Navbar with Breadcrumbs & Actions */}
+        <nav
+          style={{
+            height: '64px',
+            backgroundColor: '#ffffff',
+            borderBottom: '1px solid var(--border-subtle)',
+            padding: '0 24px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            position: 'sticky',
+            top: 0,
+            zIndex: 30,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span style={{ fontSize: '13px', color: 'var(--text-tertiary)' }}>Workspace</span>
+            <span style={{ fontSize: '13px', color: 'var(--text-tertiary)' }}>/</span>
+            <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>
+              {getBreadcrumbTitle()}
+            </span>
+          </div>
 
-      {/* Main Board / Table Area */}
-      <main style={{ flex: 1 }}>
-        {viewMode === 'kanban' ? (
-          <KanbanView
-            leads={leads}
-            onSelectLead={setSelectedLead}
-            onUpdateLeadStatus={handleUpdateStatus}
-            onOpenSendEmail={setEmailModalLead}
-          />
-        ) : (
-          <TableView
-            leads={leads}
-            onSelectLead={setSelectedLead}
-            onUpdateLeadStatus={handleUpdateStatus}
-            onOpenSendEmail={setEmailModalLead}
-            onDeleteLead={handleDeleteLead}
-            sortBy={sortBy}
-            sortDir={sortDir}
-            onSortChange={handleSortChange}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            {/* Dynamic Theme Color Customizer */}
+            <ThemeColorPicker currentHex={themeHex} onSelectColor={handleThemeChange} />
+
+            <button
+              className="btn btn-secondary btn-icon"
+              onClick={() => setIsSettingsOpen(true)}
+              title="Practice Settings"
+            >
+              <SettingsIcon size={16} color="var(--text-secondary)" />
+            </button>
+
+            <button
+              className="btn btn-primary btn-sm"
+              onClick={() => { setEditingLead(null); setIsAddLeadOpen(true); }}
+            >
+              <Plus size={14} />
+              <span>New Lead</span>
+            </button>
+          </div>
+        </nav>
+
+        {/* Global KPI Metrics Bar (for Pipeline & Leads tabs) */}
+        {(activeTab === 'pipeline' || activeTab === 'leads') && (
+          <KPIDashboard
+            metrics={metrics}
+            activeSourceFilter={sourceFilter}
+            onSelectSourceFilter={(src) => {
+              if (src === 'SIGNED_UP') {
+                setStatusFilter('SIGNED_UP');
+                setSourceFilter('');
+              } else {
+                setSourceFilter(src);
+                setStatusFilter('');
+              }
+            }}
           />
         )}
-      </main>
 
-      {/* Lead Detail Flyout Drawer */}
+        {/* Dynamic Workspace Tab Content */}
+        <div style={{ flex: 1, paddingTop: '16px' }}>
+          {activeTab === 'pipeline' && (
+            <div>
+              <ViewSwitcher
+                viewMode={pipelineViewMode}
+                onToggleViewMode={setPipelineViewMode}
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                sourceFilter={sourceFilter}
+                onSourceChange={setSourceFilter}
+                statusFilter={statusFilter}
+                onStatusChange={setStatusFilter}
+                onRefresh={handleManualRefresh}
+                isRefreshing={isRefreshing}
+                totalCount={leads.length}
+              />
+              {pipelineViewMode === 'kanban' ? (
+                <KanbanView
+                  leads={leads}
+                  onSelectLead={setSelectedLead}
+                  onUpdateLeadStatus={handleUpdateStatus}
+                  onOpenSendEmail={setEmailModalLead}
+                />
+              ) : (
+                <TableView
+                  leads={leads}
+                  onSelectLead={setSelectedLead}
+                  onUpdateLeadStatus={handleUpdateStatus}
+                  onOpenSendEmail={setEmailModalLead}
+                  onDeleteLead={handleDeleteLead}
+                  sortBy={sortBy}
+                  sortDir={sortDir}
+                  onSortChange={handleSortChange}
+                />
+              )}
+            </div>
+          )}
+
+          {activeTab === 'leads' && (
+            <AllLeadsView
+              leads={leads}
+              onSelectLead={setSelectedLead}
+              onOpenAddLead={() => { setEditingLead(null); setIsAddLeadOpen(true); }}
+              onOpenImport={() => setIsImportOpen(true)}
+              onUpdateLeadStatus={handleUpdateStatus}
+              onOpenSendEmail={setEmailModalLead}
+              onDeleteLead={handleDeleteLead}
+              sortBy={sortBy}
+              sortDir={sortDir}
+              onSortChange={handleSortChange}
+              onRefresh={handleManualRefresh}
+              isRefreshing={isRefreshing}
+            />
+          )}
+
+          {activeTab === 'tasks' && (
+            <TasksView
+              tasks={tasks}
+              leads={leads}
+              onOpenCreateTask={() => { setEditingTask(null); setIsTaskModalOpen(true); }}
+              onEditTask={(task) => { setEditingTask(task); setIsTaskModalOpen(true); }}
+              onUpdateStatus={handleUpdateTaskStatus}
+              onDeleteTask={handleDeleteTask}
+              onSelectLead={setSelectedLead}
+            />
+          )}
+
+          {activeTab === 'notes' && (
+            <NotesView
+              notes={notes}
+              leads={leads}
+              onOpenCreateNote={() => { setEditingNote(null); setIsNoteModalOpen(true); }}
+              onEditNote={(note) => { setEditingNote(note); setIsNoteModalOpen(true); }}
+              onTogglePin={handleTogglePinNote}
+              onDeleteNote={handleDeleteNote}
+              onSelectLead={setSelectedLead}
+            />
+          )}
+
+          {activeTab === 'analytics' && (
+            <AnalyticsView
+              metrics={metrics}
+              leads={leads}
+              onRefresh={handleManualRefresh}
+            />
+          )}
+
+          {activeTab === 'settings' && (
+            <div style={{ padding: '0 24px 24px 24px' }}>
+              <div className="glass-card" style={{ padding: '24px' }}>
+                <h2 style={{ fontSize: '18px', fontWeight: 700, marginBottom: '8px' }}>
+                  Practice Configuration & Settings
+                </h2>
+                <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '20px' }}>
+                  Manage clinic SMTP credentials, automated nurture schedule, BigQuery streams, and custom brand theme.
+                </p>
+                <button className="btn btn-primary" onClick={() => setIsSettingsOpen(true)}>
+                  <SettingsIcon size={15} />
+                  <span>Open Configuration Drawer</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Slide-out Lead Detail Drawer */}
       <LeadDetailDrawer
         lead={selectedLead}
         onClose={() => setSelectedLead(null)}
@@ -260,7 +462,7 @@ export function App() {
         onDeleteLead={handleDeleteLead}
         onOpenSendEmail={setEmailModalLead}
         onUpdateLeadStatus={handleUpdateStatus}
-        onAddNote={handleAddNote}
+        onAddNote={handleAddNoteToLead}
       />
 
       {/* Create / Edit Lead Modal */}
@@ -271,11 +473,29 @@ export function App() {
         lead={editingLead}
       />
 
+      {/* Task Modal */}
+      <TaskModal
+        isOpen={isTaskModalOpen}
+        onClose={() => { setIsTaskModalOpen(false); setEditingTask(null); }}
+        onSave={handleSaveTask}
+        task={editingTask}
+        leads={leads}
+      />
+
+      {/* Note Modal */}
+      <NoteModal
+        isOpen={isNoteModalOpen}
+        onClose={() => { setIsNoteModalOpen(false); setEditingNote(null); }}
+        onSave={handleSaveNote}
+        note={editingNote}
+        leads={leads}
+      />
+
       {/* Smart CSV/Excel Import Wizard Modal */}
       <SmartImportModal
         isOpen={isImportOpen}
         onClose={() => setIsImportOpen(false)}
-        onImportCompleted={loadData}
+        onImportCompleted={loadAllData}
       />
 
       {/* Send Drip Email Modal */}
@@ -283,7 +503,7 @@ export function App() {
         isOpen={Boolean(emailModalLead)}
         onClose={() => setEmailModalLead(null)}
         lead={emailModalLead}
-        onEmailSent={loadData}
+        onEmailSent={loadAllData}
       />
 
       {/* Practice Settings Drawer */}
@@ -294,7 +514,7 @@ export function App() {
         onThemeChange={handleThemeChange}
       />
 
-      {/* Global Command Palette (Cmd+K) */}
+      {/* Command Palette (Cmd+K / Ctrl+K) */}
       <CommandPalette
         isOpen={isCommandPaletteOpen}
         onClose={() => setIsCommandPaletteOpen(false)}

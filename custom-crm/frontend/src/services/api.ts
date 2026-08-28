@@ -4,10 +4,13 @@ import {
   ClientSMTPConfig,
   AutomationSchedule,
   ImportInspectionResult,
+  TaskItem,
+  NoteItem,
 } from '../types';
 
 const API_BASE = '/api';
 
+// --- Leads API ---
 export async function fetchLeads(params?: {
   search?: string;
   status?: string;
@@ -97,6 +100,97 @@ export async function addLeadActivity(
   return res.json();
 }
 
+// --- Tasks API ---
+export async function fetchTasks(params?: {
+  status?: string;
+  priority?: string;
+  lead_id?: number | string;
+  search?: string;
+}): Promise<TaskItem[]> {
+  const query = new URLSearchParams();
+  if (params?.status) query.append('status', params.status);
+  if (params?.priority) query.append('priority', params.priority);
+  if (params?.lead_id) query.append('lead_id', String(params.lead_id));
+  if (params?.search) query.append('search', params.search);
+
+  const res = await fetch(`${API_BASE}/tasks?${query.toString()}`);
+  if (!res.ok) throw new Error('Failed to fetch tasks');
+  return res.json();
+}
+
+export async function createTask(taskData: Partial<TaskItem>): Promise<TaskItem> {
+  const res = await fetch(`${API_BASE}/tasks`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(taskData),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: 'Failed to create task' }));
+    throw new Error(err.error || 'Failed to create task');
+  }
+  return res.json();
+}
+
+export async function updateTask(id: number | string, updates: Partial<TaskItem>): Promise<TaskItem> {
+  const res = await fetch(`${API_BASE}/tasks/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(updates),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: 'Failed to update task' }));
+    throw new Error(err.error || 'Failed to update task');
+  }
+  return res.json();
+}
+
+export async function deleteTask(id: number | string): Promise<{ success: boolean; message: string }> {
+  const res = await fetch(`${API_BASE}/tasks/${id}`, { method: 'DELETE' });
+  if (!res.ok) throw new Error('Failed to delete task');
+  return res.json();
+}
+
+// --- Notes API ---
+export async function fetchNotes(params?: { lead_id?: number | string; search?: string }): Promise<NoteItem[]> {
+  const query = new URLSearchParams();
+  if (params?.lead_id) query.append('lead_id', String(params.lead_id));
+  if (params?.search) query.append('search', params.search);
+
+  const res = await fetch(`${API_BASE}/notes?${query.toString()}`);
+  if (!res.ok) throw new Error('Failed to fetch notes');
+  return res.json();
+}
+
+export async function createNote(noteData: Partial<NoteItem>): Promise<NoteItem> {
+  const res = await fetch(`${API_BASE}/notes`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(noteData),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: 'Failed to create note' }));
+    throw new Error(err.error || 'Failed to create note');
+  }
+  return res.json();
+}
+
+export async function updateNote(id: number | string, updates: Partial<NoteItem>): Promise<NoteItem> {
+  const res = await fetch(`${API_BASE}/notes/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(updates),
+  });
+  if (!res.ok) throw new Error('Failed to update note');
+  return res.json();
+}
+
+export async function deleteNote(id: number | string): Promise<{ success: boolean; message: string }> {
+  const res = await fetch(`${API_BASE}/notes/${id}`, { method: 'DELETE' });
+  if (!res.ok) throw new Error('Failed to delete note');
+  return res.json();
+}
+
+// --- Metrics & Analytics API ---
 export async function fetchKPIMetrics(): Promise<KPIMetrics> {
   const res = await fetch(`${API_BASE}/metrics/kpi`);
   if (!res.ok) throw new Error('Failed to fetch KPI metrics');
@@ -109,6 +203,7 @@ export async function fetchDripTemplates(): Promise<Record<string, { subject: st
   return res.json();
 }
 
+// --- Ingestion API ---
 export async function inspectSpreadsheetFile(file: File, mapping?: Record<string, string>): Promise<ImportInspectionResult> {
   const formData = new FormData();
   formData.append('file', file);
@@ -146,6 +241,7 @@ export async function commitSpreadsheetImport(
   return res.json();
 }
 
+// --- SMTP Config API ---
 export async function fetchSmtpConfig(): Promise<ClientSMTPConfig> {
   const res = await fetch(`${API_BASE}/smtp/config`);
   if (!res.ok) throw new Error('Failed to fetch SMTP configuration');
@@ -174,6 +270,7 @@ export async function testSmtpConnection(): Promise<{ success: boolean; message:
   return data;
 }
 
+// --- Scheduler API ---
 export async function fetchAutomationSchedule(): Promise<AutomationSchedule> {
   const res = await fetch(`${API_BASE}/schedule`);
   if (!res.ok) throw new Error('Failed to fetch automation schedule');
@@ -202,6 +299,7 @@ export async function runAutomationNow(): Promise<{ success: boolean; message: s
   return res.json();
 }
 
+// --- BigQuery Sync API ---
 export async function syncBigQueryAll(): Promise<{ success: boolean; message: string; totalCount: number }> {
   const res = await fetch(`${API_BASE}/bigquery/sync-all`, { method: 'POST' });
   if (!res.ok) {
